@@ -1,79 +1,74 @@
 # Wazuh Security Operations Lab
 
-> **Status: implemented and validated security-monitoring lab.** This graduate capstone documents a self-hosted Wazuh deployment with centralized telemetry, controlled detection validation, and incident investigation.
+For my M.S. in Cybersecurity and Information Assurance capstone, I built a self-hosted Wazuh SIEM to answer a practical question: could I detect selected endpoint activity and investigate it from one dashboard? I enrolled Ubuntu and macOS agents, tested SSH/PAM and real-time file integrity monitoring (FIM) on Ubuntu, and traced a file-deletion alert back to the endpoint test record.
 
-## Overview
+## Key results
 
-This project deployed Wazuh 4.14.9 as a centralized monitoring platform for representative Ubuntu and macOS endpoints. The lab collected selected authentication and file-integrity events, generated alerts for controlled scenarios, and used the Wazuh dashboard to investigate a representative alert.
+| Capstone acceptance criterion | Observed result | Evidence |
+| --- | --- | --- |
+| Endpoint enrollment | **2 active agents** running Ubuntu and macOS | [Agent status](evidence/screenshots/active-agents.png) |
+| SSH/PAM detection | **3 of 3** controlled failed-login trials detected | [Threat Hunting results](evidence/screenshots/ssh-pam-alerts.png) |
+| File integrity monitoring | **3 of 3** controlled file changes detected | [FIM results](evidence/screenshots/fim-detections.png) |
+| Benign controls | **4 exercises** completed with no incorrectly attributed SSH/PAM failure or FIM alerts in the observed windows | [Control procedure and results](docs/validation.md#benign-controls) |
+| Alert investigation | **1 file-deletion alert** corroborated and classified as authorized test activity | [Case 001](investigations/case-001-authorized-file-deletion.md) |
 
-The project demonstrates the engineering lifecycle of a small security-monitoring implementation: deploy, enroll endpoints, configure telemetry, validate expected detections, evaluate benign controls, and document an investigation.
+All five acceptance criteria passed in the October 28–29, 2026 lab validation. Positive detection trials used the Ubuntu endpoint and built-in Wazuh rules. The macOS evidence establishes enrollment and connectivity. [Full validation record](docs/validation.md)
 
-## Verified baseline
+## Architecture and implementation
 
-| Area | Verified result |
-| --- | --- |
-| Central platform | Wazuh Manager, Indexer, Dashboard, and Filebeat on Ubuntu Server 24.04.5 LTS |
-| Endpoints | One Ubuntu endpoint and one macOS endpoint enrolled and active during validation |
-| Security telemetry | Ubuntu SSH/PAM authentication events and real-time file-integrity monitoring on a designated test directory |
-| Positive validation | Three authentication-failure trials and three file-integrity trials detected |
-| Benign controls | Four controlled activities completed; no incorrect authentication-failure or FIM alerts attributed to them during observed test windows |
-| Investigation | A file-deletion alert was reviewed and classified as authorized laboratory activity |
+![Architecture showing the UTM-based Wazuh server and Ubuntu endpoint alongside the macOS agent](architecture/wazuh-lab-architecture.svg)
 
-Results reflect the documented laboratory conditions. Future versions will add broader telemetry, custom detections, and repeatable measurement.
+### 1. Deploy and enroll
 
-## Architecture
+I ran Wazuh 4.14.9 Manager, Indexer, Dashboard, and Filebeat on a single Ubuntu Server 24.04.5 LTS VM in UTM on a Mac mini. I enrolled a separate Ubuntu VM and the macOS host, then verified both agents were active in the dashboard. [Deployment record](docs/deployment.md) · [Architecture notes](docs/architecture.md)
 
-![Sanitized laboratory architecture](architecture/wazuh-lab-architecture.svg)
+<details>
+<summary>Dashboard evidence for both active agents</summary>
 
-The environment used a Mac mini host with UTM virtualization, a central Ubuntu Wazuh server, a separate Ubuntu endpoint, and a macOS endpoint. The network addresses, host names, user names, and dashboard URLs are intentionally omitted from this public repository.
+![Wazuh shows two active agents, one running Ubuntu and one running macOS](evidence/screenshots/active-agents.png)
 
-See [architecture notes](docs/architecture.md) and [deployment record](docs/deployment.md).
+</details>
 
-## What was validated
+### 2. Validate authentication and file integrity alerts
 
-- Centralized visibility of two active agents.
-- Detection of controlled SSH/PAM authentication failures on the Ubuntu endpoint.
-- Detection of controlled file creation, modification, and deletion in a designated test directory.
-- Review of four benign control activities to check for incorrect alerts in the observed windows.
-- Investigation of a file-deletion alert against the corresponding documented test activity.
+I verified that Ubuntu SSH/PAM failures appeared centrally in Threat Hunting and enabled real-time FIM on a designated test directory. I created, modified, and deleted a synthetic file and checked each resulting event against the expected rule and severity. [Test procedures](docs/test-procedures.md) · [FIM configuration example](configs/wazuh-agent/ossec.conf.fim.example.xml)
 
-See the [validation record](docs/validation.md), [safe test procedures](docs/test-procedures.md), and [investigation case study](investigations/case-001-authorized-file-deletion.md).
+| Observed event | Wazuh rule | Level |
+| --- | ---: | ---: |
+| SSH attempt using a nonexistent user | 5710 | 5 |
+| PAM authentication failure | 5503 | 5 |
+| File created | 554 | 5 |
+| File modified | 550 | 7 |
+| File deleted | 553 | 7 |
 
-## Repository guide
+![Wazuh FIM event rows showing file deletion, modification, and creation with their rule IDs and severity levels](evidence/screenshots/fim-detections.png)
 
-```text
-.
-├── architecture/            # Sanitized diagram
-├── configs/                 # Safe, non-deployable configuration examples
-├── docs/                    # Architecture, deployment, validation, operations, roadmap
-├── evidence/                # Public evidence manifest; raw captures are intentionally withheld
-├── investigations/          # Documented alert investigation
-├── LICENSE
-└── SECURITY.md              # Publication and secret-safety checklist
-```
+<details>
+<summary>SSH/PAM alert records in Threat Hunting</summary>
 
-## Current scope and engineering path
+![Threat Hunting shows 12 related SSH and PAM alert records with rule IDs 5710 and 5503](evidence/screenshots/ssh-pam-alerts.png)
 
-| Demonstrated in Version 1 | Next engineering milestone |
-| --- | --- |
-| Wazuh deployment and agent enrollment | Expand telemetry coverage and endpoint scale |
-| Authentication and file-integrity telemetry | Add custom detections and tuning workflow |
-| Controlled detection validation | Add repeatable positive and negative test cases |
-| Alert review and classification | Add investigation enrichment and reporting automation |
-| Documented maintenance practices | Design resilience, backup, and recovery validation |
+The dashboard displayed 12 related alert records from controlled testing. A login attempt can generate multiple records, so the trial count is the basis for the 3-of-3 result.
 
-## Safe reproduction
+</details>
 
-This repository is documentation-first. It intentionally omits VM images, enrollment keys, certificates, private IP addresses, user names, dashboard exports, raw logs, and full Wazuh production configuration. Start with the [deployment record](docs/deployment.md) and adapt the [FIM example](configs/wazuh-agent/ossec.conf.fim.example.xml) to an isolated environment.
+### 3. Check benign activity
 
-Never expose a dashboard, manager, or home network to the public internet for this lab. Use synthetic activity and a separate, isolated environment for any future honeypot work.
+I performed an authorized SSH login, read `/etc/hosts`, listed the monitored directory, and created a file outside that directory. Dashboard review found no incorrectly attributed alerts in the two tested categories during the observed windows. The [FIM control capture](evidence/screenshots/benign-control-fim-window.png) shows two earlier positive-test events still present in that window. [Benign-control results](docs/validation.md#benign-controls)
 
-## Roadmap
+### 4. Investigate a file-deletion alert
 
-The next planned iteration is custom Wazuh detection engineering with repeatable positive and negative tests. An isolated Cowrie honeypot is a later, explicitly planned extension—not part of Version 1.
+I reviewed the affected Ubuntu endpoint, timestamp, path, severity, and `syscheck_deleted` decoder for rule 553. The corresponding terminal record matched the deliberate removal of the synthetic test file. I documented the activity as authorized and recorded that containment and recovery were unnecessary. [Investigation case](investigations/case-001-authorized-file-deletion.md)
 
-See [roadmap](docs/roadmap.md).
+<details>
+<summary>Rule 553 alert details from the capstone</summary>
 
-## License
+![Wazuh alert detail showing the syscheck_deleted decoder, rule 553, and severity level 7](evidence/screenshots/file-deletion-alert.png)
 
-Documentation and original diagrams in this repository are released under the [MIT License](LICENSE). Wazuh and its associated trademarks are owned by their respective holders.
+</details>
+
+## Scope and limitations
+
+The lab demonstrated centralized visibility into selected events and a repeatable approach to reviewing alerts. The evaluation covered two agents, a single source endpoint for detection trials, and four benign actions. Investigation time, production-scale coverage, and a statistical false-positive rate were outside the measurement scope.
+
+[Evidence manifest and figure provenance](evidence/manifest.md) · [Roadmap](docs/roadmap.md) · [License](LICENSE)

@@ -1,19 +1,15 @@
 # Evidence manifest
 
-## Public evidence policy
+The dashboard captures below come from the D490 Task 3 capstone report.
 
-The original capstone evidence exists in a private local archive and was reviewed to create this documentation. Raw files are not included here because they contain internal addresses, endpoint names, user paths, browser UI, or other environmental identifiers. This omission protects the lab and does not change the documented validation result.
-
-| Evidence record | What it demonstrates | Public representation |
+| Capstone source | Public artifact | What it supports |
 | --- | --- | --- |
-| Wazuh dashboard overview | Central platform was available during lab work | Described in architecture and deployment records |
-| Agent-status view | Ubuntu and macOS agents were active | Sanitized architecture diagram and validation table |
-| FIM creation, modification, deletion alerts | Three controlled FIM changes detected | Validation table and safe procedures |
-| Authentication alert views | Controlled failed SSH/PAM activity detected | Validation table and safe procedures |
-| Benign-control view | No incorrect target alerts attributed during observed windows | Validation record with stated scope |
-| Alert-investigation view | A file-deletion alert was reviewed and classified | Case 001 |
-| Original architecture diagram | Implemented lab components and communication paths | Sanitized SVG in `architecture/` |
+| Figure 1 | [File-deletion alert details](screenshots/file-deletion-alert.png) | Document details show the decoder, rule 553, and severity level 7 |
+| Figure 2 | [Active agents](screenshots/active-agents.png) | Dashboard shows two active agents, one Ubuntu and one macOS |
+| Figure 3 | [Positive FIM tests](screenshots/fim-detections.png) | Three event rows show added, modified, and deleted activity with their rule IDs and levels |
+| Figure 4 | [SSH/PAM alerts](screenshots/ssh-pam-alerts.png) | Filtered dashboard shows 12 related alert records and both authentication rule IDs |
+| Figure 5 | [Benign-control FIM window](screenshots/benign-control-fim-window.png) | Window includes two prior positive-test events. The capstone acceptance record documents the four control actions and the review outcome across FIM and authentication. |
+| Alert investigation and evaluation | [Case 001](../investigations/case-001-authorized-file-deletion.md) | Narrative records comparison with the endpoint terminal record and the resulting disposition |
+| Implemented topology | [Architecture diagram](../architecture/wazuh-lab-architecture.svg) | Shows the lab components and the telemetry path |
 
-## Review standard for future screenshots
-
-Before adding a screenshot, remove or redact address bars, IP addresses, URLs, user names, host names, tabs, timestamps that identify a personal environment, IDs, credentials, and unrelated applications. Keep a private original and label the public derivative as sanitized.
+See the [validation record](../docs/validation.md) for trial counts, rule mappings, and interpretation.

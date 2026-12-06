@@ -21,17 +21,17 @@ Validation was performed on October 28-29, 2026 in the controlled laboratory. Re
 | FIM 1 | File creation | Rule 554, level 5 |
 | FIM 2 | File modification | Rule 550, level 7 |
 | FIM 3 | File deletion | Rule 553, level 7 |
-| Authentication trials | Failed SSH and PAM authentication activity | Rules 5710 and 5503 observed |
+| Authentication trials | Failed SSH and PAM authentication activity | Rules 5710 and 5503, both level 5 |
 
 The final authentication view showed 12 related alert records across controlled testing. That is not interpreted as 12 independent incidents because one login attempt can generate more than one related alert.
 
 ## Benign controls
 
-The observed benign controls were an authorized SSH login, reading `/etc/hosts`, listing the monitored test directory, and creating a file outside the monitored directory. This was a small qualitative check, not a statistical false-positive assessment.
+The observed benign controls were an authorized SSH login, reading `/etc/hosts`, listing the monitored test directory, and creating a file outside the monitored directory. Review found no incorrectly attributed alerts in the tested categories during the observed windows. The [FIM dashboard capture](../evidence/screenshots/benign-control-fim-window.png) includes two earlier positive-test events. The four controls provide a qualitative check within this lab configuration.
 
-## Validation focus
+## Evidence and scope
 
-- Version 1 validation used two active agents.
-- Validation concentrated on authentication and file-integrity telemetry.
+- The [evidence manifest](../evidence/manifest.md) maps the capstone figures to the public dashboard captures.
+- Both agents were active. The SSH/PAM and FIM detection trials ran on Ubuntu.
 - The next measurement phase will compare local-log and centralized investigation workflows.
 - Resilience, throughput, and larger false-positive assessments are planned as future test work.
