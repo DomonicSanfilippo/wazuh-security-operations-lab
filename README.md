@@ -1,74 +1,106 @@
-# Wazuh Security Operations Lab
+# Building and Validating a Wazuh SIEM
 
-For my M.S. in Cybersecurity and Information Assurance capstone, I built a self-hosted Wazuh SIEM to answer a practical question: could I detect selected endpoint activity and investigate it from one dashboard? I enrolled Ubuntu and macOS agents, tested SSH/PAM and real-time file integrity monitoring (FIM) on Ubuntu, and traced a file-deletion alert back to the endpoint test record.
+For my M.S. in Cybersecurity and Information Assurance capstone, I built a self-hosted Wazuh lab to solve a monitoring problem. In the simulated business, an analyst investigating a failed login or an unexpected file change would have to look for logs on individual systems. I wanted to see whether I could collect those events in one place, verify that the expected alerts fired, and use the dashboard to make an investigation decision.
 
-## Key results
+I used my Mac mini and two Ubuntu virtual machines to represent the environment. I handled both sides of the project: deploying and maintaining the platform, then acting as the analyst who validated and investigated the alerts.
 
-| Capstone acceptance criterion | Observed result | Evidence |
+## Results
+
+| Acceptance criterion | What I observed | Evidence |
 | --- | --- | --- |
-| Endpoint enrollment | **2 active agents** running Ubuntu and macOS | [Agent status](evidence/screenshots/active-agents.png) |
-| SSH/PAM detection | **3 of 3** controlled failed-login trials detected | [Threat Hunting results](evidence/screenshots/ssh-pam-alerts.png) |
-| File integrity monitoring | **3 of 3** controlled file changes detected | [FIM results](evidence/screenshots/fim-detections.png) |
-| Benign controls | **4 exercises** completed with no incorrectly attributed SSH/PAM failure or FIM alerts in the observed windows | [Control procedure and results](docs/validation.md#benign-controls) |
-| Alert investigation | **1 file-deletion alert** corroborated and classified as authorized test activity | [Case 001](investigations/case-001-authorized-file-deletion.md) |
+| Enroll two agents | **2 active agents**, Ubuntu and macOS | [Endpoints view](evidence/screenshots/active-agents.png) |
+| Detect controlled authentication failures | **3 of 3** SSH login-failure trials detected on Ubuntu | [Threat Hunting view](evidence/screenshots/ssh-pam-alerts.png) |
+| Detect changes in the monitored directory | **3 of 3** file changes detected on Ubuntu | [File Integrity Monitoring view](evidence/screenshots/fim-detections.png) |
+| Check ordinary activity | **4 benign actions** reviewed, with no incorrectly attributed alerts in the tested categories during the observed windows | [Control review](#6-check-benign-activity) |
+| Investigate an alert | **1 file-deletion alert** corroborated against the endpoint record and classified as authorized test activity | [Investigation](#7-investigate-the-deletion-alert) |
 
-All five acceptance criteria passed in the October 28–29, 2026 lab validation. Positive detection trials used the Ubuntu endpoint and built-in Wazuh rules. The macOS evidence establishes enrollment and connectivity. [Full validation record](docs/validation.md)
+## 1. Design the lab and define what success looks like
 
-## Architecture and implementation
+The capstone scenario represented a business of about 500 employees. The implementation was a two-endpoint proof of concept. I defined the five acceptance criteria above so I could demonstrate that the system worked from deployment through investigation.
 
-![Architecture showing the UTM-based Wazuh server and Ubuntu endpoint alongside the macOS agent](architecture/wazuh-lab-architecture.svg)
+I ran two ARM64 Ubuntu VMs in UTM Shared NAT on an Apple Mac mini. One VM hosted Wazuh 4.14.9 and the other generated the test telemetry. The Mac mini also ran a Wazuh agent and was the workstation I used to access the dashboard.
 
-### 1. Deploy and enroll
+![Wazuh lab topology showing the Mac mini, the Ubuntu VMs, agent traffic, and dashboard access](architecture/wazuh-lab-architecture.svg)
 
-I ran Wazuh 4.14.9 Manager, Indexer, Dashboard, and Filebeat on a single Ubuntu Server 24.04.5 LTS VM in UTM on a Mac mini. I enrolled a separate Ubuntu VM and the macOS host, then verified both agents were active in the dashboard. [Deployment record](docs/deployment.md) · [Architecture notes](docs/architecture.md)
+Both agents sent events to Wazuh Manager over TCP 1514. The manager applied decoders and rules, Filebeat forwarded the resulting alerts to the indexer, and I reviewed the indexed records in Wazuh Dashboard over HTTPS. [Architecture notes](docs/architecture.md)
+
+## 2. Bring up the monitoring server
+
+I provisioned an Ubuntu Server 24.04.5 LTS VM and installed the manager, indexer, dashboard, and Filebeat together. Before enrolling an agent, I checked service availability and signed in to the dashboard from the Mac. That gave me a working server baseline before I started testing endpoint connectivity. [Deployment record](docs/deployment.md)
+
+![Wazuh dashboard reachable before any endpoint agents were registered](evidence/screenshots/dashboard-before-enrollment.png)
+
+*The dashboard was reachable and the agent summary showed no registered endpoints.*
+
+## 3. Enroll Ubuntu and macOS
+
+I installed and enrolled the agent on the separate Ubuntu VM first. Once I saw agent **001** report as active, I enrolled the agent on the macOS host and checked the dashboard again. It showed both Ubuntu and macOS active, with neither agent pending or disconnected.
 
 <details>
-<summary>Dashboard evidence for both active agents</summary>
+<summary>First checkpoint with only the Ubuntu agent enrolled</summary>
 
-![Wazuh shows two active agents, one running Ubuntu and one running macOS](evidence/screenshots/active-agents.png)
+![The Endpoints view shows one active Ubuntu agent](evidence/screenshots/ubuntu-agent-enrolled.png)
 
 </details>
 
-### 2. Validate authentication and file integrity alerts
+![The Endpoints view shows active Ubuntu and macOS agents](evidence/screenshots/active-agents.png)
 
-I verified that Ubuntu SSH/PAM failures appeared centrally in Threat Hunting and enabled real-time FIM on a designated test directory. I created, modified, and deleted a synthetic file and checked each resulting event against the expected rule and severity. [Test procedures](docs/test-procedures.md) · [FIM configuration example](configs/wazuh-agent/ossec.conf.fim.example.xml)
+*This validated enrollment and connectivity on both operating systems. The detection tests below exercised the Ubuntu endpoint.*
 
-| Observed event | Wazuh rule | Level |
-| --- | ---: | ---: |
-| SSH attempt using a nonexistent user | 5710 | 5 |
-| PAM authentication failure | 5503 | 5 |
-| File created | 554 | 5 |
-| File modified | 550 | 7 |
-| File deleted | 553 | 7 |
+## 4. Configure telemetry and validate file changes
 
-![Wazuh FIM event rows showing file deletion, modification, and creation with their rule IDs and severity levels](evidence/screenshots/fim-detections.png)
+On the Ubuntu endpoint, I collected SSH/PAM events through system logging and enabled real-time file integrity monitoring for a dedicated `d490-fim` directory. I kept the scope to one directory so I could tell which changes belonged to the test and compare them with activity outside that directory. [FIM configuration example](configs/wazuh-agent/ossec.conf.fim.example.xml)
+
+I created one synthetic file, changed its contents, and then deleted it. In the FIM Events view, I compared each action with the event type, path, timestamp, and built-in Wazuh rule.
+
+| Action on the test file | Dashboard result | Rule | Level |
+| --- | --- | ---: | ---: |
+| Create it | File added to the system | 554 | 5 |
+| Edit its contents | Integrity checksum changed | 550 | 7 |
+| Delete it | File deleted | 553 | 7 |
+
+![All three controlled file changes visible in File Integrity Monitoring with rule IDs and levels](evidence/screenshots/fim-detections.png)
+
+## 5. Validate failed SSH logins
+
+I ran controlled failed-login trials against the Ubuntu VM and used the authentication-failure and agent filters in Threat Hunting to isolate the resulting alerts. I saw Wazuh rule **5710** for SSH attempts using a nonexistent user and rule **5503** for PAM authentication failures. Both appeared at level **5**.
+
+![Threat Hunting showing SSH and PAM authentication failures for the Ubuntu agent](evidence/screenshots/ssh-pam-alerts.png)
+
+*The filtered view contained 12 related alert records. A login attempt can generate multiple records, so I evaluated the result by trial. All three required trials generated corresponding alerts.* [Validation record](docs/validation.md)
+
+## 6. Check benign activity
+
+After confirming that expected alerts fired, I checked four ordinary actions that should fall outside the two alert categories I was testing.
+
+| Control action | What I checked |
+| --- | --- |
+| Authorized SSH login | The successful login was handled without an incorrectly attributed authentication-failure alert |
+| Read `/etc/hosts` | Read-only activity produced no incorrectly attributed FIM alert |
+| List the monitored directory | Listing the directory produced no incorrectly attributed FIM alert |
+| Create a file outside the monitored directory | The out-of-scope write produced no incorrectly attributed lab FIM alert |
+
+![FIM review window showing only two earlier positive-test records](evidence/screenshots/benign-control-fim-window.png)
+
+*The FIM window still showed the earlier modification and deletion. I checked which actions produced those records before concluding that none of the benign actions had triggered them. The capstone’s validation record covers both the FIM and authentication checks.*
+
+## 7. Investigate the deletion alert
+
+I opened the level-7 deletion alert and checked the affected agent, timestamp, path, and decoder. The event came from Ubuntu agent **001**, used rule **553** and the `syscheck_deleted` decoder, and named the synthetic test file. I compared it with the Ubuntu terminal record, which confirmed the deliberate removal at about **02:43:18 UTC on October 29, 2026**.
 
 <details>
-<summary>SSH/PAM alert records in Threat Hunting</summary>
+<summary>Open the rule 553 document details</summary>
 
-![Threat Hunting shows 12 related SSH and PAM alert records with rule IDs 5710 and 5503](evidence/screenshots/ssh-pam-alerts.png)
-
-The dashboard displayed 12 related alert records from controlled testing. A login attempt can generate multiple records, so the trial count is the basis for the 3-of-3 result.
+![Wazuh alert detail showing syscheck_deleted, rule 553, and severity level 7](evidence/screenshots/file-deletion-alert.png)
 
 </details>
 
-### 3. Check benign activity
+I recorded the disposition as **authorized test activity**. Because the endpoint evidence corroborated the scheduled test action, I closed the case without containment or recovery. The alert also carried ATT&CK labels for file deletion and data destruction. Those labels gave me context for triage, and the terminal record established what happened in this case. [Case 001](investigations/case-001-authorized-file-deletion.md)
 
-I performed an authorized SSH login, read `/etc/hosts`, listed the monitored directory, and created a file outside that directory. Dashboard review found no incorrectly attributed alerts in the two tested categories during the observed windows. The [FIM control capture](evidence/screenshots/benign-control-fim-window.png) shows two earlier positive-test events still present in that window. [Benign-control results](docs/validation.md#benign-controls)
+## 8. Document what it would take to operate the lab
 
-### 4. Investigate a file-deletion alert
+I left a maintenance plan for checking agent connectivity, service health, and gaps in collection. It called for reviewing recurring alerts weekly, checking storage, updates, and backup status monthly, and rerunning the relevant detection tests after configuration changes.
 
-I reviewed the affected Ubuntu endpoint, timestamp, path, severity, and `syscheck_deleted` decoder for rule 553. The corresponding terminal record matched the deliberate removal of the synthetic test file. I documented the activity as authorized and recorded that containment and recovery were unnecessary. [Investigation case](investigations/case-001-authorized-file-deletion.md)
+The proof of concept put endpoint telemetry and alert review in one dashboard. Its coverage was two enrolled agents, two tested telemetry categories on Ubuntu, and a small control sample. I did not measure investigation time or a statistical false-positive rate. The single server also remained a point of failure, so tested recovery and broader endpoint coverage were the main considerations for expanding the design.
 
-<details>
-<summary>Rule 553 alert details from the capstone</summary>
-
-![Wazuh alert detail showing the syscheck_deleted decoder, rule 553, and severity level 7](evidence/screenshots/file-deletion-alert.png)
-
-</details>
-
-## Scope and limitations
-
-The lab demonstrated centralized visibility into selected events and a repeatable approach to reviewing alerts. The evaluation covered two agents, a single source endpoint for detection trials, and four benign actions. Investigation time, production-scale coverage, and a statistical false-positive rate were outside the measurement scope.
-
-[Evidence manifest and figure provenance](evidence/manifest.md) · [Roadmap](docs/roadmap.md) · [License](LICENSE)
+[Evidence manifest](evidence/manifest.md) · [Validation procedures](docs/test-procedures.md) · [Roadmap](docs/roadmap.md) · [License](LICENSE)

@@ -1,33 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="650" viewBox="0 0 1200 650" role="img" aria-labelledby="title desc">
-  <title id="title">Sanitized Wazuh security operations lab architecture</title>
-  <desc id="desc">A Mac mini host runs two Ubuntu virtual machines. The Wazuh server provides Manager, Indexer, Dashboard, and Filebeat. An Ubuntu endpoint and a macOS endpoint send telemetry to the Wazuh server.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="525" viewBox="0 0 1100 525" role="img" aria-labelledby="title desc">
+  <title id="title">Wazuh capstone lab architecture</title>
+  <desc id="desc">The macOS host and an Ubuntu VM send agent events to Wazuh Manager over UTM shared NAT. Filebeat forwards alerts to Wazuh Indexer. The analyst opens Wazuh Dashboard over HTTPS.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="8" refX="8" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#475569"/>
+    </marker>
+  </defs>
   <style>
-    .bg { fill:#f8fafc; } .host { fill:#e2e8f0; stroke:#475569; stroke-width:3; }
-    .server { fill:#dbeafe; stroke:#2563eb; stroke-width:3; } .endpoint { fill:#dcfce7; stroke:#16a34a; stroke-width:3; }
-    .label { font-family:Arial,sans-serif; fill:#0f172a; font-size:24px; font-weight:700; }
-    .sub { font-family:Arial,sans-serif; fill:#334155; font-size:18px; }
-    .line { stroke:#475569; stroke-width:4; fill:none; marker-end:url(#arrow); }
-    .note { font-family:Arial,sans-serif; fill:#475569; font-size:16px; }
+    text {font-family:system-ui,sans-serif;fill:#0f172a}
+    .title {font-size:26px;font-weight:700}
+    .label {font-size:19px;font-weight:700}
+    .sub {font-size:16px;fill:#334155}
+    .box {stroke:#64748b;stroke-width:1.5}
+    .arrow {stroke:#475569;stroke-width:2;fill:none;marker-end:url(#arrow)}
   </style>
-  <defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#475569"/></marker></defs>
-  <rect class="bg" width="1200" height="650"/>
-  <text x="600" y="46" text-anchor="middle" class="label">Wazuh Security Operations Lab</text>
-  <text x="600" y="75" text-anchor="middle" class="note">Sanitized architecture - internal addresses and identifiers omitted</text>
-  <rect x="65" y="120" width="1070" height="420" rx="18" class="host"/>
-  <text x="95" y="158" class="label">Mac mini host - UTM virtualization</text>
-  <rect x="135" y="220" width="350" height="215" rx="15" class="server"/>
-  <text x="310" y="262" text-anchor="middle" class="label">Ubuntu Wazuh Server</text>
-  <text x="310" y="305" text-anchor="middle" class="sub">Wazuh Manager</text>
-  <text x="310" y="335" text-anchor="middle" class="sub">Wazuh Indexer</text>
-  <text x="310" y="365" text-anchor="middle" class="sub">Wazuh Dashboard and Filebeat</text>
-  <rect x="710" y="220" width="340" height="100" rx="15" class="endpoint"/>
-  <text x="880" y="260" text-anchor="middle" class="label">Ubuntu endpoint</text>
-  <text x="880" y="292" text-anchor="middle" class="sub">SSH/PAM and FIM telemetry</text>
-  <rect x="710" y="380" width="340" height="100" rx="15" class="endpoint"/>
-  <text x="880" y="420" text-anchor="middle" class="label">macOS endpoint</text>
-  <text x="880" y="452" text-anchor="middle" class="sub">Agent enrolled and active</text>
-  <path d="M710 270 C640 270,580 290,485 310" class="line"/>
-  <path d="M710 430 C640 430,580 390,485 350" class="line"/>
-  <text x="600" y="580" text-anchor="middle" class="note">Implemented baseline: central monitoring, endpoint enrollment, selected authentication telemetry, and file-integrity monitoring.</text>
-  <text x="600" y="610" text-anchor="middle" class="note">Not shown: high availability, automated response, honeypot, network IDS, or production integrations.</text>
+  <rect width="1100" height="525" fill="#f8fafc"/>
+  <rect x="24" y="22" width="1052" height="480" rx="18" fill="#fff" class="box"/>
+  <text x="50" y="62" class="title">Mac mini host</text>
+  <rect x="42" y="218" width="1016" height="263" rx="13" fill="#eff6ff" stroke="#94a3b8" stroke-dasharray="7 5"/>
+  <text x="64" y="250" class="label">UTM virtual machines · Shared NAT</text>
+
+  <rect x="70" y="94" width="230" height="70" rx="9" fill="#dcfce7" class="box"/>
+  <text x="86" y="123" class="label">macOS agent · 002</text>
+  <text x="86" y="148" class="sub">Enrollment verified</text>
+
+  <rect x="752" y="94" width="278" height="70" rx="9" fill="#f1f5f9" class="box"/>
+  <text x="769" y="123" class="label">Analyst browser</text>
+  <text x="769" y="148" class="sub">Endpoint status and alert review</text>
+
+  <rect x="70" y="314" width="230" height="112" rx="9" fill="#dcfce7" class="box"/>
+  <text x="86" y="344" class="label">Ubuntu agent · 001</text>
+  <text x="86" y="371" class="sub">SSH/PAM authentication</text>
+  <text x="86" y="396" class="sub">Real-time file integrity</text>
+
+  <rect x="410" y="272" width="620" height="180" rx="10" fill="#dbeafe" class="box"/>
+  <text x="430" y="304" class="label">Ubuntu monitoring server · Wazuh 4.14.9</text>
+  <g fill="#fff" class="box">
+    <rect x="428" y="341" width="124" height="56" rx="7"/>
+    <rect x="582" y="341" width="105" height="56" rx="7"/>
+    <rect x="717" y="341" width="110" height="56" rx="7"/>
+    <rect x="859" y="341" width="151" height="56" rx="7"/>
+  </g>
+  <g text-anchor="middle" class="sub">
+    <text x="490" y="375">Manager</text><text x="634" y="375">Filebeat</text>
+    <text x="772" y="375">Indexer</text><text x="934" y="375">Dashboard</text>
+  </g>
+  <path d="M300 129 H332 V369 H428" class="arrow"/>
+  <path d="M300 378 H428" class="arrow"/>
+  <path d="M552 369 H582 M687 369 H717 M859 369 H827" class="arrow"/>
+  <path d="M934 164 V341" class="arrow"/>
+  <text x="343" y="355" class="sub">TCP 1514</text>
+  <text x="948" y="200" class="sub">HTTPS 443</text>
+  <text x="430" y="427" class="sub">Decode events → forward alerts → index records for investigation</text>
 </svg>
